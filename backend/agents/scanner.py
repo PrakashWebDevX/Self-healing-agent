@@ -34,21 +34,28 @@ def missing_headers(headers) -> list[str]:
     return [name for name in SECURITY_HEADERS if name not in present]
 
 
-def check_link(client: httpx.Client, url: str) -> str | None:
-    """Return a problem description, or None if the link works."""
-    try:
-        # stream() reads the status without downloading the whole body
-        with client.stream("GET", url) as response:
-            code = response.status_code
-    except (httpx.HTTPError, httpx.InvalidURL) as error:
-        return f"request failed ({type(error).__name__})"
-    return f"HTTP {code}" if code >= 400 else None
+def check_link(client: httpx.Client, url: str) -> tuple[str, str] | None:
+    """Return (severity, problem), or None if the link works."""
+    for attempt in range(2):
+        try:
+            # stream() reads the status without downloading the whole body
+            with client.stream("GET", url) as response:
+                code = response.status_code
+            break
+        except (httpx.HTTPError, httpx.InvalidURL) as error:
+            if attempt == 1:
+                return "low", f"Could not verify, check manually ({type(error).__name__})"
+    if code in (401, 403, 429, 999):
+        return "low", f"Could not verify, site may block bots (HTTP {code})"
+    if code >= 400:
+        return "high", f"Broken link: HTTP {code}"
+    return None
 
 
 def scan(url: str) -> list[dict]:
     issues = []
     headers = {"User-Agent": "SelfHealingAgent/0.1"}
-    with httpx.Client(follow_redirects=True, timeout=10, headers=headers) as client:
+    with httpx.Client(follow_redirects=True, timeout=20, headers=headers) as client:
         page = client.get(url)
         if page.status_code >= 400:
             return [{"severity": "high", "issue": f"Page returned HTTP {page.status_code}", "where": url}]
@@ -60,7 +67,8 @@ def scan(url: str) -> list[dict]:
         for link in links[:MAX_LINKS]:
             problem = check_link(client, link)
             if problem:
-                issues.append({"severity": "high", "issue": f"Broken link: {problem}", "where": link})
+                severity, message = problem
+                issues.append({"severity": severity, "issue": message, "where": link})
         if len(links) > MAX_LINKS:
             issues.append({"severity": "low", "issue": f"Only {MAX_LINKS} of {len(links)} links checked", "where": url})
     return issues
