@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 130" font-family="system-ui,sans-serif" font-size="15">
+<style>.b{fill:#181b21;stroke:#334155;stroke-width:2;animation:g 6s infinite}@keyframes g{0%,16%{stroke:#38bdf8;fill:#10324a}22%,100%{stroke:#334155;fill:#181b21}}.l{stroke:#38bdf8;stroke-width:2;stroke-dasharray:4 4;animation:d 1s linear infinite}@keyframes d{to{stroke-dashoffset:-16}}</style>
+<rect width="900" height="130" rx="12" fill="#0f1115"/>
+<rect class="b" x="20" y="40" width="125" height="50" rx="10" style="animation-delay:0s"/><text x="82" y="70" fill="#e8e8e8" text-anchor="middle">Scan</text>
+<line class="l" x1="145" y1="65" x2="167" y2="65"/>
+<rect class="b" x="167" y="40" width="125" height="50" rx="10" style="animation-delay:1s"/><text x="229" y="70" fill="#e8e8e8" text-anchor="middle">Diagnose</text>
+<line class="l" x1="292" y1="65" x2="314" y2="65"/>
+<rect class="b" x="314" y="40" width="125" height="50" rx="10" style="animation-delay:2s"/><text x="376" y="70" fill="#e8e8e8" text-anchor="middle">Email</text>
+<line class="l" x1="439" y1="65" x2="461" y2="65"/>
+<rect class="b" x="461" y="40" width="125" height="50" rx="10" style="animation-delay:3s"/><text x="523" y="70" fill="#e8e8e8" text-anchor="middle">Approve</text>
+<line class="l" x1="586" y1="65" x2="608" y2="65"/>
+<rect class="b" x="608" y="40" width="125" height="50" rx="10" style="animation-delay:4s"/><text x="670" y="70" fill="#e8e8e8" text-anchor="middle">Pull request</text>
+<line class="l" x1="733" y1="65" x2="755" y2="65"/>
+<rect class="b" x="755" y="40" width="125" height="50" rx="10" style="animation-delay:5s"/><text x="817" y="70" fill="#e8e8e8" text-anchor="middle">Merge</text>
+</svg>

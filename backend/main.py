@@ -16,6 +16,7 @@ import db
 from heal import HealError, fix_for, open_pull_request
 from diagnose import diagnose, load_env
 from notify import send_alert
+from ownership import check_ownership
 from scanner import scan
 
 load_env()
@@ -57,6 +58,9 @@ def run_scan(body: ScanRequest):
     url = body.url.strip()
     if not url.startswith(("http://", "https://")):
         raise HTTPException(400, "Start the URL with http:// or https://")
+    problem = check_ownership(url)
+    if problem:
+        raise HTTPException(403, problem)
     try:
         found = scan(url)
     except (httpx.HTTPError, httpx.InvalidURL) as error:
