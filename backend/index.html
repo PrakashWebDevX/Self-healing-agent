@@ -70,7 +70,7 @@ $("form").onsubmit = async event => {
   $("msg").textContent = "Scanning... this can take a minute.";
   try {
     const data = await send("/api/scan", { url: $("url").value });
-    $("msg").textContent = data.warning || `${data.count} issue(s) found`;
+    $("msg").textContent = (data.warning || `${data.count} issue(s) found`) + ` · ${data.email}`;
     await load();
   } catch (e) { $("msg").textContent = e.message; }
   $("go").disabled = false;

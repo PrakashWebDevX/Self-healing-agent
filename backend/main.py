@@ -14,6 +14,7 @@ sys.path[:0] = [str(HERE), str(HERE / "agents")]
 
 import db
 from diagnose import diagnose, load_env
+from notify import send_alert
 from scanner import scan
 
 load_env()
@@ -63,7 +64,8 @@ def run_scan(body: ScanRequest):
         except (httpx.HTTPError, RuntimeError, ValueError, KeyError) as error:
             warning = f"Saved without AI advice: {error}"
     db.save_scan(url, report)
-    return {"count": len(report), "warning": warning}
+    email = send_alert(url, report)
+    return {"count": len(report), "warning": warning, "email": email}
 
 
 @app.post("/api/issues/{issue_id}", dependencies=[Depends(from_dashboard)])
