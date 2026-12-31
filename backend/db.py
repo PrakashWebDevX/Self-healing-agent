@@ -40,6 +40,12 @@ def list_issues() -> list[dict]:
         return [dict(row) for row in conn.execute("SELECT * FROM issues ORDER BY id DESC")]
 
 
+def get_issue(issue_id: int) -> dict | None:
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM issues WHERE id = ?", (issue_id,)).fetchone()
+        return dict(row) if row else None
+
+
 def set_status(issue_id: int, status: str) -> bool:
     with connect() as conn:
         return conn.execute("UPDATE issues SET status = ? WHERE id = ?", (status, issue_id)).rowcount == 1

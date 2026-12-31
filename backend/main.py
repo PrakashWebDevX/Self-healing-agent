@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "agents")]
 
 import db
+from heal import HealError, fix_for, open_pull_request
 from diagnose import diagnose, load_env
 from notify import send_alert
 from scanner import scan
@@ -44,7 +45,11 @@ def home():
 
 @app.get("/api/issues")
 def issues():
-    return db.list_issues()
+    items = db.list_issues()
+    for item in items:
+        fix = fix_for(item)
+        item["auto_fix"] = f"{fix[0]}: {fix[1]}" if fix else ""
+    return items
 
 
 @app.post("/api/scan", dependencies=[Depends(from_dashboard)])
@@ -70,6 +75,16 @@ def run_scan(body: ScanRequest):
 
 @app.post("/api/issues/{issue_id}", dependencies=[Depends(from_dashboard)])
 def decide(issue_id: int, body: Decision):
-    if not db.set_status(issue_id, body.status):
+    item = db.get_issue(issue_id)
+    if not item:
         raise HTTPException(404, "Issue not found")
-    return {"ok": True}
+    if item["status"] != "pending":
+        raise HTTPException(409, "Already decided")
+    pr_url = ""
+    if body.status == "approved" and fix_for(item):
+        try:
+            pr_url = open_pull_request(item)
+        except (HealError, httpx.HTTPError, ValueError, KeyError) as error:
+            raise HTTPException(400, str(error))  # stays pending so you can retry
+    db.set_status(issue_id, body.status)
+    return {"ok": True, "pr_url": pr_url}

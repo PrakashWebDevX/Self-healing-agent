@@ -53,11 +53,17 @@ async function load() {
     if (item.cause) add(card, "p", "Cause: " + item.cause);
     if (item.fix) add(card, "p", "Fix: " + item.fix);
     if (item.code) add(card, "pre", item.code);
+    if (item.auto_fix) add(card, "p", "On Approve, the agent opens a PR adding: " + item.auto_fix);
     if (item.status === "pending") {
       for (const [label, status, cls] of [["Approve", "approved", ""], ["Reject", "rejected", "reject"]]) {
         add(card, "button", label, cls).onclick = async () => {
-          try { await send(`/api/issues/${item.id}`, { status }); await load(); }
-          catch (e) { $("msg").textContent = e.message; }
+          card.querySelectorAll("button").forEach(b => b.disabled = true);
+          try {
+            const data = await send(`/api/issues/${item.id}`, { status });
+            $("msg").textContent = data.pr_url ? "Pull request created: " + data.pr_url : "Saved";
+            await load();
+          }
+          catch (e) { $("msg").textContent = e.message; await load(); }
         };
       }
     } else add(card, "em", "Status: " + item.status);
