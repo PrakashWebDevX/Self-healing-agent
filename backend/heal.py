@@ -49,10 +49,11 @@ def open_pull_request(issue: dict) -> str:
         raise HealError("Add GITHUB_TOKEN and GITHUB_REPO to .env, then restart")
     name, value = fix_for(issue)
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
-    with httpx.Client(base_url=f"https://api.github.com/repos/{repo}", headers=headers, timeout=30) as gh:
+    api = f"https://api.github.com/repos/{repo}"
+    with httpx.Client(headers=headers, timeout=30) as gh:
 
         def call(method: str, url: str, **kwargs) -> dict:
-            response = gh.request(method, url, **kwargs)
+            response = gh.request(method, api + url, **kwargs)
             if response.status_code >= 300:
                 message = response.json().get("message", "") if response.content else ""
                 raise HealError(f"GitHub {response.status_code} on {method} {url or 'repo'}: {message}")
@@ -60,7 +61,7 @@ def open_pull_request(issue: dict) -> str:
 
         base = os.environ.get("GITHUB_BRANCH") or call("GET", "")["default_branch"]
         for path in (os.environ.get("HEADERS_PATH"), "public/_headers", "_headers"):
-            if path and gh.get(f"/contents/{quote(path)}", params={"ref": base}).status_code == 200:
+            if path and gh.get(f"{api}/contents/{quote(path)}", params={"ref": base}).status_code == 200:
                 break
         else:
             raise HealError("No _headers file found. Set HEADERS_PATH in .env and check the token's access.")
