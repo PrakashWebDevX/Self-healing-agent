@@ -1,0 +1,73 @@
+"""Stage 3A: local dashboard. Run: uvicorn main:app --app-dir backend"""
+import sys
+from pathlib import Path
+from typing import Literal
+
+import httpx
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE / "agents")]
+
+import db
+from diagnose import diagnose, load_env
+from scanner import scan
+
+load_env()
+app = FastAPI()
+# There is no login yet, so only accept requests addressed to this computer
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+
+def from_dashboard(x_agent: str = Header("")):
+    # Other websites cannot send this header to your local app
+    if x_agent != "dashboard":
+        raise HTTPException(403, "Use the dashboard")
+
+
+class ScanRequest(BaseModel):
+    url: str
+
+
+class Decision(BaseModel):
+    status: Literal["approved", "rejected"]
+
+
+@app.get("/")
+def home():
+    return FileResponse(HERE / "index.html")
+
+
+@app.get("/api/issues")
+def issues():
+    return db.list_issues()
+
+
+@app.post("/api/scan", dependencies=[Depends(from_dashboard)])
+def run_scan(body: ScanRequest):
+    url = body.url.strip()
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(400, "Start the URL with http:// or https://")
+    try:
+        found = scan(url)
+    except (httpx.HTTPError, httpx.InvalidURL) as error:
+        raise HTTPException(400, f"Could not open the site: {error}")
+    warning = ""
+    report = found
+    if found:
+        try:
+            report = diagnose(found[:20]) + found[20:]
+        except (httpx.HTTPError, RuntimeError, ValueError, KeyError) as error:
+            warning = f"Saved without AI advice: {error}"
+    db.save_scan(url, report)
+    return {"count": len(report), "warning": warning}
+
+
+@app.post("/api/issues/{issue_id}", dependencies=[Depends(from_dashboard)])
+def decide(issue_id: int, body: Decision):
+    if not db.set_status(issue_id, body.status):
+        raise HTTPException(404, "Issue not found")
+    return {"ok": True}
